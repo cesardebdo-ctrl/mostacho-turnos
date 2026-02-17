@@ -2,6 +2,7 @@ import { AuthProvider, useAuth } from "./auth/AuthContext";
 import Login from "./components/Login";
 import BookingPanel from "./components/BookingPanel";
 import AdminPanel from "./components/AdminPanel";
+import "./App.css";
 
 function AppContent() {
   const { user } = useAuth();
@@ -21,3 +22,4 @@ export default function App() {
     </AuthProvider>
   );
 }
+    
