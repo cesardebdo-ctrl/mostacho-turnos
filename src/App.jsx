@@ -1,7 +1,8 @@
 import { AuthProvider, useAuth } from "./auth/AuthContext";
-import Login from "./components/Login";
-import BookingPanel from "./components/BookingPanel";
-import AdminPanel from "./components/AdminPanel";
+import Login from "./components/Login.jsx";
+import BookingPanel from "./components/BookingPanel.jsx";
+import AdminPanel from "./components/AdminPanel.jsx";
+
 import "./App.css";
 
 function AppContent() {
@@ -22,4 +23,3 @@ export default function App() {
     </AuthProvider>
   );
 }
-    
