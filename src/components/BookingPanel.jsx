@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  collection,
-  addDoc,
-  onSnapshot,
-} from "firebase/firestore";
+import { collection, addDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 
 const generateTimeSlots = (dateString) => {
@@ -14,22 +10,16 @@ const generateTimeSlots = (dateString) => {
   const dayOfWeek = date.getDay();
 
   let ranges = [];
-
   if (dayOfWeek === 0) return [];
 
-  if (dayOfWeek === 1) {
-    ranges = [{ start: 16, end: 19 }];
-  }
-
-  if (dayOfWeek >= 2 && dayOfWeek <= 6) {
+  if (dayOfWeek === 1) ranges = [{ start: 16, end: 19 }];
+  if (dayOfWeek >= 2 && dayOfWeek <= 6)
     ranges = [
       { start: 9, end: 12 },
       { start: 16, end: 19 },
     ];
-  }
 
   const slots = [];
-
   ranges.forEach((range) => {
     for (let hour = range.start; hour < range.end; hour++) {
       slots.push(`${hour.toString().padStart(2, "0")}:00`);
@@ -44,64 +34,51 @@ export default function BookingPanel() {
   const [barbers, setBarbers] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [clientName, setClientName] = useState("");
+  const [clientPhone, setClientPhone] = useState(""); // 📱 Estado para teléfono
   const [selectedBarber, setSelectedBarber] = useState("");
   const [selectedService, setSelectedService] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
 
-  // 🔥 Traer barberos
+  // 🔥 Traer barberos activos
   useEffect(() => {
-    const unsubscribe = onSnapshot(
-      collection(db, "barbers"),
-      (snapshot) => {
-        const data = snapshot.docs
-          .map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }))
-          .filter((barber) => barber.active);
-
-        setBarbers(data);
-      }
-    );
-
+    const unsubscribe = onSnapshot(collection(db, "barbers"), (snapshot) => {
+      const data = snapshot.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .filter((barber) => barber.active);
+      setBarbers(data);
+    });
     return () => unsubscribe();
   }, []);
 
   // 🔥 Traer reservas
   useEffect(() => {
-    const unsubscribe = onSnapshot(
-      collection(db, "bookings"),
-      (snapshot) => {
-        const data = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setBookings(data);
-      }
-    );
-
+    const unsubscribe = onSnapshot(collection(db, "bookings"), (snapshot) => {
+      const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      setBookings(data);
+    });
     return () => unsubscribe();
   }, []);
 
   const timeSlots = generateTimeSlots(selectedDate);
-const now = new Date();
-
-const isToday =
-  selectedDate ===
-  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const now = new Date();
+  const isToday =
+    selectedDate ===
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
 
   const bookedTimes = bookings
     .filter(
       (booking) =>
-        booking.date === selectedDate &&
-        booking.barber === selectedBarber
+        booking.date === selectedDate && booking.barber === selectedBarber
     )
     .map((booking) => booking.time);
 
   const handleBooking = async () => {
     if (
       !clientName ||
+      !clientPhone || // validación del teléfono
       !selectedBarber ||
       !selectedService ||
       !selectedDate ||
@@ -113,6 +90,7 @@ const isToday =
 
     await addDoc(collection(db, "bookings"), {
       clientName,
+      clientPhone, // guardamos el teléfono
       barber: selectedBarber,
       service: selectedService,
       date: selectedDate,
@@ -122,7 +100,9 @@ const isToday =
 
     alert("Reserva confirmada 💈🔥");
 
+    // Limpiar campos
     setClientName("");
+    setClientPhone("");
     setSelectedBarber("");
     setSelectedService("");
     setSelectedDate("");
@@ -132,11 +112,11 @@ const isToday =
   return (
     <div className="min-h-screen bg-black text-white flex justify-center items-center p-6">
       <div className="bg-zinc-900 p-10 rounded-3xl w-full max-w-2xl shadow-2xl border border-zinc-800">
-
         <h1 className="text-4xl font-bold text-amber-400 mb-8 text-center">
           Reservar Turno
         </h1>
 
+        {/* Nombre */}
         <input
           type="text"
           placeholder="Tu nombre"
@@ -145,6 +125,16 @@ const isToday =
           className="w-full p-3 mb-6 bg-zinc-800 rounded-lg"
         />
 
+        {/* Teléfono */}
+        <input
+          type="tel"
+          placeholder="Tu número de teléfono"
+          value={clientPhone}
+          onChange={(e) => setClientPhone(e.target.value)}
+          className="w-full p-3 mb-6 bg-zinc-800 rounded-lg"
+        />
+
+        {/* Barbero */}
         <select
           value={selectedBarber}
           onChange={(e) => setSelectedBarber(e.target.value)}
@@ -158,6 +148,7 @@ const isToday =
           ))}
         </select>
 
+        {/* Servicio */}
         <select
           value={selectedService}
           onChange={(e) => setSelectedService(e.target.value)}
@@ -168,6 +159,7 @@ const isToday =
           <option value="Corte + Barba">Corte + Barba</option>
         </select>
 
+        {/* Fecha */}
         <input
           type="date"
           value={selectedDate}
@@ -178,51 +170,47 @@ const isToday =
           className="w-full p-3 mb-6 bg-zinc-800 rounded-lg"
         />
 
+        {/* Horarios */}
         {selectedDate && timeSlots.length > 0 ? (
           <div className="grid grid-cols-3 gap-3 mb-6">
-  {timeSlots.map((time) => {
-    const isBooked = bookedTimes.includes(time);
+            {timeSlots.map((time) => {
+              const isBooked = bookedTimes.includes(time);
+              let isPast = false;
 
-    let isPast = false;
+              if (isToday) {
+                const [hour, minute] = time.split(":").map(Number);
+                const slotTime = new Date();
+                slotTime.setHours(hour, minute, 0, 0);
+                if (slotTime <= now) isPast = true;
+              }
 
-    if (isToday) {
-      const [hour, minute] = time.split(":").map(Number);
+              const isDisabled = isBooked || isPast;
 
-      const slotTime = new Date();
-      slotTime.setHours(hour, minute, 0, 0);
-
-      if (slotTime <= now) {
-        isPast = true;
-      }
-    }
-
-    const isDisabled = isBooked || isPast;
-
-    return (
-      <button
-        key={time}
-        disabled={isDisabled}
-        onClick={() => setSelectedTime(time)}
-        className={`p-3 rounded-lg transition ${
-          isDisabled
-            ? "bg-red-800 cursor-not-allowed opacity-50"
-            : selectedTime === time
-            ? "bg-amber-500 text-black"
-            : "bg-zinc-800 hover:bg-amber-600"
-        }`}
-      >
-        {time}
-      </button>
-    );
-  })}
-</div>
-
+              return (
+                <button
+                  key={time}
+                  disabled={isDisabled}
+                  onClick={() => setSelectedTime(time)}
+                  className={`p-3 rounded-lg transition ${
+                    isDisabled
+                      ? "bg-red-800 cursor-not-allowed opacity-50"
+                      : selectedTime === time
+                      ? "bg-amber-500 text-black"
+                      : "bg-zinc-800 hover:bg-amber-600"
+                  }`}
+                >
+                  {time}
+                </button>
+              );
+            })}
+          </div>
         ) : selectedDate ? (
           <p className="text-red-500 mb-6 text-center">
             No hay horarios disponibles ese día
           </p>
         ) : null}
 
+        {/* Confirmar reserva */}
         <button
           onClick={handleBooking}
           className="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold p-4 rounded-xl transition"
